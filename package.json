@@ -1,0 +1,12 @@
+{
+  "name": "web-counter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:server": "bun --watch server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
+    "test": "bun test server"
+  }
+}
