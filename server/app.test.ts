@@ -33,7 +33,9 @@ test('protected route needs cookie', async () => {
 test('profiles seed animals, duplicate name rejected', async () => {
   const { call } = await authed()
   const p = (await (await call('POST', '/api/profiles', { name: 'Phil' })).json()) as any
-  expect((await animals(call, p.id)).length).toBe(7)
+  const seeded = await animals(call, p.id)
+  expect(seeded.length).toBeGreaterThan(20)
+  expect(seeded[0].name).toBe('Elch')
   expect((await call('POST', '/api/profiles', { name: 'phil' })).status).toBe(409)
 })
 
@@ -63,7 +65,7 @@ test('reorder validates ids', async () => {
   const foreign = (await animals(call, q.id))[0].id
   expect((await call('PUT', `/api/profiles/${p.id}/animals/order`, { ids: [...ids.slice(1), foreign] })).status).toBe(400)
   expect((await call('PUT', `/api/profiles/${p.id}/animals/order`, { ids: [...ids].reverse() })).status).toBe(204)
-  expect((await animals(call, p.id))[0].id).toBe(ids[6])
+  expect((await animals(call, p.id))[0].id).toBe(ids.at(-1))
 })
 
 test('csv quotes commas', async () => {

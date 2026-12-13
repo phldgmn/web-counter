@@ -11,8 +11,12 @@ type Cfg = { pin: string; sessionSecret: string; staticDir: string }
 
 const COOKIE = 'wt_session'
 const DEFAULT_ANIMALS: [string, string][] = [
-  ['🦌', 'Deer'], ['🫎', 'Moose'], ['🐦', 'Heron'], ['🦊', 'Fox'],
-  ['🐗', 'Wild boar'], ['🦅', 'Bird of prey'], ['🐇', 'Hare'],
+  ['🫎', 'Elch'], ['🦌', 'Reh'], ['🦌', 'Rothirsch'], ['🦌', 'Damhirsch'], ['🦌', 'Rentier'],
+  ['🐇', 'Hase'], ['🦊', 'Fuchs'], ['🐗', 'Wildschwein'], ['🦡', 'Dachs'], ['🐿️', 'Eichhörnchen'],
+  ['🦔', 'Igel'], ['🦫', 'Biber'], ['🦦', 'Otter'], ['🦭', 'Seehund'], ['🐺', 'Wolf'],
+  ['🐻', 'Bär'], ['🐈', 'Luchs'], ['🐄', 'Kuh'], ['🐑', 'Schaf'], ['🐴', 'Pferd'],
+  ['🐦', 'Graureiher'], ['🐦', 'Kranich'], ['🦢', 'Schwan'], ['🦆', 'Ente'], ['🦅', 'Seeadler'],
+  ['🦅', 'Greifvogel'], ['🐦‍⬛', 'Kolkrabe'], ['🦉', 'Eule'], ['🐍', 'Schlange'],
 ]
 
 const sha = (s: string) => createHash('sha256').update(s).digest()
