@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import Icon from '../lib/Icon.svelte'
   import { listAnimals, type Animal, type Profile } from '../lib/api'
   import { currentFix, geo } from '../lib/geo.svelte'
   import { enqueue, outbox, pendingDelta } from '../lib/queue.svelte'
@@ -74,7 +75,7 @@
       class="flex min-h-[180px] touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl select-none transition active:scale-95 {flash === a.id ? 'bg-emerald-400 text-zinc-950' : 'bg-zinc-900'}"
       onclick={() => tap(a)}
     >
-      <span class="py-2 text-6xl leading-normal">{a.emoji}</span>
+      <Icon slug={a.icon} dark={flash === a.id} class="mt-3 h-20 w-32" />
       <span class="text-xl">{a.name}</span>
       <span class="text-5xl font-bold tabular-nums">{a.today + d}</span>
       <span class="text-sm text-zinc-500 tabular-nums">total {a.total + d}</span>
@@ -84,7 +85,7 @@
 
 {#if last}
   <div class="fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-2xl bg-zinc-800 py-2 pr-2 pl-6 shadow-xl">
-    <span>{last.animal.emoji} {last.animal.name} +1</span>
+    <span class="flex items-center gap-3"><Icon slug={last.animal.icon} class="h-8 w-12" />{last.animal.name} +1</span>
     <button class="btn btn-accent" onclick={undo}>Undo</button>
   </div>
 {/if}

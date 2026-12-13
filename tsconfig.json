@@ -10,5 +10,5 @@
     "types": ["bun", "svelte"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["server", "web/src", "vite.config.ts"]
+  "include": ["server", "shared", "web/src", "vite.config.ts"]
 }

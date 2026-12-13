@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import Icon from '../lib/Icon.svelte'
   import { deleteSighting, listSightings, type Profile, type Sighting } from '../lib/api'
 
   let { profile, onBack }: { profile: Profile; onBack: () => void } = $props()
@@ -39,7 +40,7 @@
 <ul class="flex flex-col gap-2">
   {#each rows as r (r.id)}
     <li class="flex items-center gap-4 rounded-2xl bg-zinc-900 p-3">
-      <span class="text-3xl">{r.emoji}</span>
+      <Icon slug={r.icon} class="h-10 w-14" />
       <span class="w-40">{r.animalName}</span>
       <span class="flex-1 text-zinc-400 tabular-nums">{new Date(r.seenAt).toLocaleString()}</span>
       {#if r.lat != null && r.lon != null}

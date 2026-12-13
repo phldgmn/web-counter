@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import Icon from '../lib/Icon.svelte'
+  import { ICONS } from '../../../shared/icons'
   import { createAnimal, listAnimals, logout, patchAnimal, reorderAnimals, type Animal, type Profile } from '../lib/api'
 
   let { profile, onBack }: { profile: Profile; onBack: () => void } = $props()
   let animals = $state<Animal[]>([])
-  let newEmoji = $state('')
+  let newIcon = $state('elch')
   let newName = $state('')
 
   const load = async () => (animals = await listAnimals(profile.id, new Date().toISOString()))
@@ -19,9 +21,9 @@
 
   async function add(e: Event) {
     e.preventDefault()
-    if (!newName.trim() || !newEmoji.trim()) return
-    await createAnimal(profile.id, newName.trim(), newEmoji.trim())
-    newName = newEmoji = ''
+    if (!newName.trim()) return
+    await createAnimal(profile.id, newName.trim(), newIcon)
+    newName = ''
     await load()
   }
 
@@ -39,7 +41,10 @@
 <ul class="flex flex-col gap-3">
   {#each animals as a, i (a.id)}
     <li class="flex items-center gap-3 rounded-2xl bg-zinc-900 p-3 {a.archived ? 'opacity-50' : ''}">
-      <input class="inp w-24 text-center text-3xl" bind:value={a.emoji} maxlength="16" onchange={() => patchAnimal(a.id, { emoji: a.emoji })} />
+      <Icon slug={a.icon} class="h-14 w-20" />
+      <select class="inp w-44" bind:value={a.icon} onchange={() => patchAnimal(a.id, { icon: a.icon })} aria-label="Icon">
+        {#each Object.entries(ICONS) as [slug, label]}<option value={slug}>{label}</option>{/each}
+      </select>
       <input class="inp min-w-0 flex-1" bind:value={a.name} maxlength="40" onchange={() => patchAnimal(a.id, { name: a.name })} />
       <button class="btn px-4" onclick={() => move(i, -1)} aria-label="Move up">↑</button>
       <button class="btn px-4" onclick={() => move(i, 1)} aria-label="Move down">↓</button>
@@ -51,7 +56,10 @@
 </ul>
 
 <form onsubmit={add} class="mt-6 flex gap-3">
-  <input class="inp w-24 text-center text-3xl" placeholder="🙂" maxlength="16" bind:value={newEmoji} />
+  <Icon slug={newIcon} class="h-14 w-20 self-center" />
+  <select class="inp w-44" bind:value={newIcon} aria-label="Icon">
+    {#each Object.entries(ICONS) as [slug, label]}<option value={slug}>{label}</option>{/each}
+  </select>
   <input class="inp min-w-0 flex-1" placeholder="New animal" maxlength="40" bind:value={newName} />
   <button class="btn btn-accent" type="submit">Add</button>
 </form>

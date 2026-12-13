@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { openDb } from './db'
+import { Database } from 'bun:sqlite'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { MIGRATIONS, openDb } from './db'
 import { createApp } from './app'
 
 const SECRET = 'x'.repeat(32)
@@ -71,11 +75,30 @@ test('reorder validates ids', async () => {
 test('csv quotes commas', async () => {
   const { call } = await authed()
   const p = (await (await call('POST', '/api/profiles', { name: 'Phil' })).json()) as any
-  const a = (await (await call('POST', `/api/profiles/${p.id}/animals`, { name: 'Fox, red', emoji: '🦊' })).json()) as any
+  const a = (await (await call('POST', `/api/profiles/${p.id}/animals`, { name: 'Fox, red', icon: 'fuchs' })).json()) as any
   await call('POST', '/api/sightings', { id: crypto.randomUUID(), animalId: a.id, seenAt: '2024-01-02T10:00:00Z' })
   const res = await call('GET', `/api/profiles/${p.id}/sightings.csv`)
   const text = await res.text()
   expect(res.headers.get('content-type')).toContain('text/csv')
   expect(text.startsWith('seen_at,animal,lat,lon,accuracy_m\n')).toBe(true)
   expect(text).toContain('"Fox, red"')
+})
+
+test('migration turns old English defaults into German icons and keeps history', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'wt-')), 'old.db')
+  const old = new Database(path)
+  old.run(MIGRATIONS[0] as string)
+  old.run("INSERT INTO profiles VALUES (1, 'Phil', 'x')")
+  old.run("INSERT INTO animals VALUES (1, 1, 'Deer', '🦌', 0, 0), (2, 1, 'Moose', '🫎', 1, 0), (3, 1, 'Custom', '🐟', 2, 0)")
+  old.run("INSERT INTO sightings VALUES ('s1', 1, '2024-01-01T00:00:00.000Z', NULL, NULL, NULL, 'x')")
+  old.run('PRAGMA user_version=1')
+  old.close()
+
+  const db = openDb(path)
+  const rows = db.query('SELECT id, name, icon FROM animals WHERE profile_id = 1 ORDER BY sort_order').all() as any[]
+  expect(rows[0]).toEqual({ id: 2, name: 'Elch', icon: 'elch' })
+  expect(rows.find((r) => r.id === 1)).toEqual({ id: 1, name: 'Reh', icon: 'reh' })
+  expect(rows.at(-1)).toEqual({ id: 3, name: 'Custom', icon: '🐟' }) // custom animals sort after defaults
+  expect(new Set(rows.map((r) => r.name)).size).toBe(rows.length)
+  expect((db.query("SELECT animal_id FROM sightings WHERE id = 's1'").get() as any).animal_id).toBe(1)
 })

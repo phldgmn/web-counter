@@ -16,6 +16,7 @@ ENV NODE_ENV=production DB_PATH=/data/wildlife.db STATIC_DIR=/app/dist/web PORT=
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist/web ./dist/web
 COPY server ./server
+COPY shared ./shared
 COPY package.json ./
 RUN mkdir /data && chown bun:bun /data
 USER bun

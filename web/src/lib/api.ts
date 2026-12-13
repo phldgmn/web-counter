@@ -5,9 +5,9 @@ export class ApiError extends Error {
 }
 
 export type Profile = { id: number; name: string }
-export type Animal = { id: number; name: string; emoji: string; sortOrder: number; archived: boolean; today: number; total: number }
+export type Animal = { id: number; name: string; icon: string; sortOrder: number; archived: boolean; today: number; total: number }
 export type SightingInput = { id: string; animalId: number; seenAt: string; lat?: number; lon?: number; accuracy?: number }
-export type Sighting = { id: string; animalId: number; animalName: string; emoji: string; seenAt: string; lat: number | null; lon: number | null; accuracy: number | null }
+export type Sighting = { id: string; animalId: number; animalName: string; icon: string; seenAt: string; lat: number | null; lon: number | null; accuracy: number | null }
 
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -29,8 +29,8 @@ export const logout = () => api('POST', '/api/logout')
 export const listProfiles = () => api<Profile[]>('GET', '/api/profiles')
 export const createProfile = (name: string) => api<Profile>('POST', '/api/profiles', { name })
 export const listAnimals = (pid: number, since: string) => api<Animal[]>('GET', `/api/profiles/${pid}/animals?since=${encodeURIComponent(since)}`)
-export const createAnimal = (pid: number, name: string, emoji: string) => api<Animal>('POST', `/api/profiles/${pid}/animals`, { name, emoji })
-export const patchAnimal = (id: number, p: { name?: string; emoji?: string; archived?: boolean }) => api<Animal>('PATCH', `/api/animals/${id}`, p)
+export const createAnimal = (pid: number, name: string, icon: string) => api<Animal>('POST', `/api/profiles/${pid}/animals`, { name, icon })
+export const patchAnimal = (id: number, p: { name?: string; icon?: string; archived?: boolean }) => api<Animal>('PATCH', `/api/animals/${id}`, p)
 export const reorderAnimals = (pid: number, ids: number[]) => api('PUT', `/api/profiles/${pid}/animals/order`, { ids })
 export const postSighting = (s: SightingInput) => api('POST', '/api/sightings', s)
 export const deleteSighting = (id: string) => api('DELETE', `/api/sightings/${id}`)

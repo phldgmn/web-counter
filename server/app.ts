@@ -6,18 +6,11 @@ import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie'
 import { resolve, sep } from 'node:path'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
+import { ICONS } from '../shared/icons'
 
 type Cfg = { pin: string; sessionSecret: string; staticDir: string }
 
 const COOKIE = 'wt_session'
-const DEFAULT_ANIMALS: [string, string][] = [
-  ['🫎', 'Elch'], ['🦌', 'Reh'], ['🦌', 'Rothirsch'], ['🦌', 'Damhirsch'], ['🦌', 'Rentier'],
-  ['🐇', 'Hase'], ['🦊', 'Fuchs'], ['🐗', 'Wildschwein'], ['🦡', 'Dachs'], ['🐿️', 'Eichhörnchen'],
-  ['🦔', 'Igel'], ['🦫', 'Biber'], ['🦦', 'Otter'], ['🦭', 'Seehund'], ['🐺', 'Wolf'],
-  ['🐻', 'Bär'], ['🐈', 'Luchs'], ['🐄', 'Kuh'], ['🐑', 'Schaf'], ['🐴', 'Pferd'],
-  ['🐦', 'Graureiher'], ['🐦', 'Kranich'], ['🦢', 'Schwan'], ['🦆', 'Ente'], ['🦅', 'Seeadler'],
-  ['🦅', 'Greifvogel'], ['🐦‍⬛', 'Kolkrabe'], ['🦉', 'Eule'], ['🐍', 'Schlange'],
-]
 
 const sha = (s: string) => createHash('sha256').update(s).digest()
 const err = (c: Context, status: 400 | 401 | 404 | 409 | 429, code: string) => c.json({ error: code }, status)
@@ -26,9 +19,9 @@ const v = ((target: any, schema: any) =>
 
 const isoDate = z.string().refine((s) => !Number.isNaN(new Date(s).getTime()))
 const name = z.string().trim().min(1).max(40)
-const emoji = z.string().trim().min(1).max(16)
+const icon = z.string().trim().min(1).max(32)
 
-type AnimalRow = { id: number; name: string; emoji: string; sortOrder: number; archived: number; today: number; total: number }
+type AnimalRow = { id: number; name: string; icon: string; sortOrder: number; archived: number; today: number; total: number }
 const toAnimal = (r: AnimalRow) => ({ ...r, archived: !!r.archived })
 
 const csvField = (s: string | number | null) => {
@@ -73,7 +66,7 @@ export function createApp(db: Database, cfg: Cfg): Hono {
 
   const int = (s: string) => (/^\d+$/.test(s) ? Number(s) : -1)
   const profileExists = (id: number) => !!db.query('SELECT 1 FROM profiles WHERE id=?').get(id)
-  const animalQ = (where: string) => `SELECT a.id, a.name, a.emoji, a.sort_order AS sortOrder, a.archived,
+  const animalQ = (where: string) => `SELECT a.id, a.name, a.icon, a.sort_order AS sortOrder, a.archived,
       COALESCE(SUM(s.seen_at >= $since), 0) AS today, COUNT(s.id) AS total
     FROM animals a LEFT JOIN sightings s ON s.animal_id = a.id WHERE ${where} GROUP BY a.id ORDER BY a.sort_order`
   const getAnimal = (id: number) => {
@@ -89,8 +82,8 @@ export function createApp(db: Database, cfg: Cfg): Hono {
       const id = db.transaction(() => {
         const now = new Date().toISOString()
         const pid = Number(db.query('INSERT INTO profiles (name, created_at) VALUES (?, ?)').run(name, now).lastInsertRowid)
-        const ins = db.query('INSERT INTO animals (profile_id, name, emoji, sort_order) VALUES (?, ?, ?, ?)')
-        DEFAULT_ANIMALS.forEach(([e, n], i) => ins.run(pid, n, e, i))
+        const ins = db.query('INSERT INTO animals (profile_id, name, icon, sort_order) VALUES (?, ?, ?, ?)')
+        Object.entries(ICONS).forEach(([slug, n], i) => ins.run(pid, n, slug, i))
         return pid
       })()
       return c.json({ id, name }, 201)
@@ -108,13 +101,13 @@ export function createApp(db: Database, cfg: Cfg): Hono {
     return c.json(rows.map(toAnimal))
   })
 
-  app.post('/api/profiles/:pid/animals', v('json', z.object({ name, emoji })), (c) => {
+  app.post('/api/profiles/:pid/animals', v('json', z.object({ name, icon })), (c) => {
     const pid = int(c.req.param('pid'))
     if (!profileExists(pid)) return err(c, 404, 'not_found')
-    const { name, emoji } = c.req.valid('json')
+    const { name, icon } = c.req.valid('json')
     const max = db.query('SELECT COALESCE(MAX(sort_order), -1) AS m FROM animals WHERE profile_id=?').get(pid) as { m: number }
     const id = Number(
-      db.query('INSERT INTO animals (profile_id, name, emoji, sort_order) VALUES (?, ?, ?, ?)').run(pid, name, emoji, max.m + 1).lastInsertRowid,
+      db.query('INSERT INTO animals (profile_id, name, icon, sort_order) VALUES (?, ?, ?, ?)').run(pid, name, icon, max.m + 1).lastInsertRowid,
     )
     return c.json(getAnimal(id), 201)
   })
@@ -133,13 +126,13 @@ export function createApp(db: Database, cfg: Cfg): Hono {
 
   app.patch(
     '/api/animals/:id',
-    v('json', z.object({ name: name.optional(), emoji: emoji.optional(), archived: z.boolean().optional() })),
+    v('json', z.object({ name: name.optional(), icon: icon.optional(), archived: z.boolean().optional() })),
     (c) => {
       const id = int(c.req.param('id'))
       if (!getAnimal(id)) return err(c, 404, 'not_found')
       const b = c.req.valid('json')
-      db.query('UPDATE animals SET name=COALESCE(?, name), emoji=COALESCE(?, emoji), archived=COALESCE(?, archived) WHERE id=?').run(
-        b.name ?? null, b.emoji ?? null, b.archived === undefined ? null : +b.archived, id,
+      db.query('UPDATE animals SET name=COALESCE(?, name), icon=COALESCE(?, icon), archived=COALESCE(?, archived) WHERE id=?').run(
+        b.name ?? null, b.icon ?? null, b.archived === undefined ? null : +b.archived, id,
       )
       return c.json(getAnimal(id))
     },
@@ -166,7 +159,7 @@ export function createApp(db: Database, cfg: Cfg): Hono {
     return c.body(null, 204)
   })
 
-  const SIGHTINGS = `SELECT s.id, s.animal_id AS animalId, a.name AS animalName, a.emoji, s.seen_at AS seenAt, s.lat, s.lon, s.accuracy_m AS accuracy
+  const SIGHTINGS = `SELECT s.id, s.animal_id AS animalId, a.name AS animalName, a.icon, s.seen_at AS seenAt, s.lat, s.lon, s.accuracy_m AS accuracy
     FROM sightings s JOIN animals a ON a.id = s.animal_id WHERE a.profile_id = $pid`
 
   app.get(
