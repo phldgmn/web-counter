@@ -34,5 +34,7 @@ export const patchAnimal = (id: number, p: { name?: string; icon?: string; archi
 export const reorderAnimals = (pid: number, ids: number[]) => api('PUT', `/api/profiles/${pid}/animals/order`, { ids })
 export const postSighting = (s: SightingInput) => api('POST', '/api/sightings', s)
 export const deleteSighting = (id: string) => api('DELETE', `/api/sightings/${id}`)
+export const listGeoSightings = (pid: number, since?: string) =>
+  api<Sighting[]>('GET', `/api/profiles/${pid}/sightings/geo${since ? `?since=${encodeURIComponent(since)}` : ''}`)
 export const listSightings = (pid: number, before?: string) =>
   api<Sighting[]>('GET', `/api/profiles/${pid}/sightings?limit=100${before ? `&before=${encodeURIComponent(before)}` : ''}`)

@@ -6,8 +6,9 @@
   import Counter from './views/Counter.svelte'
   import Settings from './views/Settings.svelte'
   import History from './views/History.svelte'
+  import MapView from './views/Map.svelte'
 
-  type View = 'loading' | 'login' | 'profiles' | 'counter' | 'settings' | 'history'
+  type View = 'loading' | 'login' | 'profiles' | 'counter' | 'settings' | 'history' | 'map'
   let view = $state<View>('loading')
   let profile = $state<Profile | null>(null)
 
@@ -65,5 +66,7 @@
     <Settings {profile} onBack={() => (view = 'counter')} />
   {:else if profile && view === 'history'}
     <History {profile} onBack={() => (view = 'counter')} />
+  {:else if profile && view === 'map'}
+    <MapView {profile} onBack={() => (view = 'counter')} />
   {/if}
 </main>

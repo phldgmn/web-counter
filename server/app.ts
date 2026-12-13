@@ -176,6 +176,17 @@ export function createApp(db: Database, cfg: Cfg): Hono {
     },
   )
 
+  // shortcut: hard cap of 5000 markers, no clustering; add leaflet.markercluster past a few thousand
+  app.get('/api/profiles/:pid/sightings/geo', v('query', z.object({ since: isoDate.optional() })), (c) => {
+    const pid = int(c.req.param('pid'))
+    if (!profileExists(pid)) return err(c, 404, 'not_found')
+    const { since } = c.req.valid('query')
+    const rows = db
+      .query(`${SIGHTINGS} AND s.lat IS NOT NULL AND s.lon IS NOT NULL AND ($since IS NULL OR s.seen_at >= $since) ORDER BY s.seen_at DESC LIMIT 5000`)
+      .all({ $pid: pid, $since: since ? new Date(since).toISOString() : null })
+    return c.json(rows)
+  })
+
   app.get('/api/profiles/:pid/sightings.csv', (c) => {
     const pid = int(c.req.param('pid'))
     const p = db.query('SELECT name FROM profiles WHERE id=?').get(pid) as { name: string } | null

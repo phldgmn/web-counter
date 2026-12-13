@@ -34,6 +34,24 @@ test('protected route needs cookie', async () => {
   expect((await mk().request('/healthz')).status).toBe(200)
 })
 
+test('geo sightings: located only, newest first, since filter, unknown profile', async () => {
+  const { call } = await authed()
+  const p = (await (await call('POST', '/api/profiles', { name: 'Phil' })).json()) as { id: number }
+  const a = (await animals(call, p.id))[0]
+  const mk = async (seenAt: string, loc?: { lat: number; lon: number }) => {
+    const id = crypto.randomUUID()
+    await call('POST', '/api/sightings', { id, animalId: a.id, seenAt, ...loc })
+    return id
+  }
+  const A = await mk('2024-01-02T10:00:00Z', { lat: 59.3, lon: 18.0 })
+  const B = await mk('2024-01-01T10:00:00Z', { lat: 60, lon: 15 })
+  await mk('2024-01-02T11:00:00Z')
+  const geo = async (q = '') => ((await (await call('GET', `/api/profiles/${p.id}/sightings/geo${q}`)).json()) as { id: string }[]).map((r) => r.id)
+  expect(await geo()).toEqual([A, B])
+  expect(await geo('?since=2024-01-02T00:00:00Z')).toEqual([A])
+  expect((await call('GET', '/api/profiles/999/sightings/geo')).status).toBe(404)
+})
+
 test('profiles seed animals, duplicate name rejected', async () => {
   const { call } = await authed()
   const p = (await (await call('POST', '/api/profiles', { name: 'Phil' })).json()) as any

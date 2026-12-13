@@ -5,7 +5,7 @@
   import { currentFix, geo } from '../lib/geo.svelte'
   import { enqueue, outbox, pendingDelta } from '../lib/queue.svelte'
 
-  let { profile, onNav }: { profile: Profile; onNav: (v: 'profiles' | 'settings' | 'history') => void } = $props()
+  let { profile, onNav }: { profile: Profile; onNav: (v: 'profiles' | 'settings' | 'history' | 'map') => void } = $props()
 
   let animals = $state<Animal[]>([])
   let flash = $state<number | null>(null)
@@ -64,6 +64,7 @@
   <span class="flex-1"></span>
   <span class={fresh ? 'text-emerald-400' : 'text-zinc-500'}>{fresh ? '📍 GPS' : '📍 off'}</span>
   <span class={outbox.length ? 'text-amber-400' : 'text-emerald-400'}>{outbox.length ? `${outbox.length} pending` : '✓'}</span>
+  <button class="btn" onclick={() => onNav('map')}>Karte</button>
   <button class="btn" onclick={() => onNav('history')}>History</button>
   <button class="btn" onclick={() => onNav('settings')}>Settings</button>
 </header>
