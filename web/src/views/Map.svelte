@@ -1,14 +1,16 @@
 <script lang="ts">
   import L from 'leaflet'
   import 'leaflet/dist/leaflet.css'
+  import 'leaflet.markercluster'
+  import 'leaflet.markercluster/dist/MarkerCluster.css'
   import { onMount } from 'svelte'
-  import { listGeoSightings, type Profile } from '../lib/api'
-  import { ICONS } from '../../../shared/icons'
+  import { listGeoSightings, type Profile, type Sighting } from '../lib/api'
+  import { ICON_NAMES } from '../lib/iconList'
 
   let { profile, onBack }: { profile: Profile; onBack: () => void } = $props()
   let el: HTMLDivElement
   let map: L.Map
-  let layer: L.LayerGroup
+  let layer: L.MarkerClusterGroup
   let period = $state<'today' | 'week' | 'all'>('all')
   let msg = $state('')
 
@@ -17,6 +19,30 @@
     period === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
     : period === 'week' ? new Date(Date.now() - 7 * 864e5).toISOString()
     : undefined
+
+  type Group = { first: Sighting; n: number; start: number; end: number }
+  type CountMarker = L.Marker & { n: number }
+  const MERGE_MS = 20_000
+
+  // Same animal, consecutive sightings <= 20 s apart (chained) become one group at the first sighting's position.
+  function merge(rows: Sighting[]): Group[] {
+    const out: Group[] = []
+    const open = new Map<number, Group>()
+    for (const r of [...rows].sort((a, b) => a.seenAt.localeCompare(b.seenAt))) {
+      const t = Date.parse(r.seenAt)
+      const g = open.get(r.animalId)
+      if (g && t - g.end <= MERGE_MS) {
+        g.n++
+        g.end = t
+      } else {
+        const ng = { first: r, n: 1, start: t, end: t }
+        open.set(r.animalId, ng)
+        out.push(ng)
+      }
+    }
+    return out
+  }
+  const badge = (n: number) => (n > 1 ? `<span class="wt-badge">${n}</span>` : '')
 
   async function load() {
     let rows
@@ -27,14 +53,16 @@
       return
     }
     layer.clearLayers()
-    for (const r of rows) {
-      const inner = r.icon in ICONS
+    for (const { first: r, n, start, end } of merge(rows)) {
+      const inner = r.icon in ICON_NAMES
         ? `<img src="/icons/${r.icon}.svg" alt="">`
         : `<span>${esc(r.animalName.slice(0, 2).toUpperCase())}</span>`
-      const icon = L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: `<div class="wt-pin">${inner}</div>` })
-      L.marker([r.lat!, r.lon!], { icon })
-        .bindPopup(`<b>${esc(r.animalName)}</b><br>${new Date(r.seenAt).toLocaleString()}`)
-        .addTo(layer)
+      const icon = L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: `<div class="wt-pin">${inner}${badge(n)}</div>` })
+      const m = L.marker([r.lat!, r.lon!], { icon }) as CountMarker
+      m.n = n
+      const when = new Date(start).toLocaleString() + (end > start ? ` – ${new Date(end).toLocaleTimeString()}` : '')
+      m.bindPopup(`<b>${esc(r.animalName)}${n > 1 ? ` ×${n}` : ''}</b><br>${when}`)
+      layer.addLayer(m)
     }
     if (rows.length) {
       msg = ''
@@ -56,7 +84,14 @@
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map)
-    layer = L.layerGroup().addTo(map)
+    layer = L.markerClusterGroup({
+      maxClusterRadius: 60,
+      showCoverageOnHover: false,
+      iconCreateFunction: (c) => {
+        const total = c.getAllChildMarkers().reduce((s, m) => s + (m as CountMarker).n, 0)
+        return L.divIcon({ className: '', iconSize: [48, 48], iconAnchor: [24, 24], html: `<div class="wt-cluster">${total}</div>` })
+      },
+    }).addTo(map)
     map.setView([62.0, 15.0], 5)
     load()
     return () => map.remove()

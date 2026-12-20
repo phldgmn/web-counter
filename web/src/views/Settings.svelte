@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import Icon from '../lib/Icon.svelte'
-  import { ICONS } from '../../../shared/icons'
+  import IconPicker from '../lib/IconPicker.svelte'
   import { createAnimal, listAnimals, logout, patchAnimal, reorderAnimals, type Animal, type Profile } from '../lib/api'
 
   let { profile, onBack }: { profile: Profile; onBack: () => void } = $props()
@@ -42,9 +42,7 @@
   {#each animals as a, i (a.id)}
     <li class="flex items-center gap-3 rounded-2xl bg-zinc-900 p-3 {a.archived ? 'opacity-50' : ''}">
       <Icon slug={a.icon} class="h-14 w-20" />
-      <select class="inp w-44" bind:value={a.icon} onchange={() => patchAnimal(a.id, { icon: a.icon })} aria-label="Icon">
-        {#each Object.entries(ICONS) as [slug, label]}<option value={slug}>{label}</option>{/each}
-      </select>
+      <IconPicker value={a.icon} onChange={(slug) => patchAnimal(a.id, { icon: slug }).then(() => (a.icon = slug))} />
       <input class="inp min-w-0 flex-1" bind:value={a.name} maxlength="40" onchange={() => patchAnimal(a.id, { name: a.name })} />
       <button class="btn px-4" onclick={() => move(i, -1)} aria-label="Move up">↑</button>
       <button class="btn px-4" onclick={() => move(i, 1)} aria-label="Move down">↓</button>
@@ -57,9 +55,7 @@
 
 <form onsubmit={add} class="mt-6 flex gap-3">
   <Icon slug={newIcon} class="h-14 w-20 self-center" />
-  <select class="inp w-44" bind:value={newIcon} aria-label="Icon">
-    {#each Object.entries(ICONS) as [slug, label]}<option value={slug}>{label}</option>{/each}
-  </select>
+  <IconPicker value={newIcon} onChange={(slug) => (newIcon = slug)} />
   <input class="inp min-w-0 flex-1" placeholder="New animal" maxlength="40" bind:value={newName} />
   <button class="btn btn-accent" type="submit">Add</button>
 </form>
